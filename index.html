@@ -23,6 +23,9 @@
   <meta name="twitter:image" content="https://retroboomer.org/og-image.png">
   <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script>
+    document.documentElement.classList.add('cassette-intro');
+  </script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -38,7 +41,7 @@
   <div class="hero-topline mono"><span><i class="led"></i> THE OLD INTERNET NEVER DIED.</span><span>EST. IN THE SPIRIT OF 1989 <span class="muted">/ VOL. 001</span></span></div>
   <div class="hero-grid">
     <div class="hero-copy"><p class="eyebrow">ANALOG SOUL. DIGITAL REBELLION.</p><h1 id="hero-title">OK<br>BOOMER<span>.</span></h1><h2>The internet grew up.<br><span>We refused.</span></h2><p class="hero-description">For the generation that survived dial-up, rewound cassettes with a pencil, and never believed the hype. A meme with its own Proof-of-Work blockchain.</p><div class="hero-actions"><a class="button primary" href="#mining">GET IN THE GROOVE <span>↗</span></a><a class="text-link" href="#origin">MEET THE BOOMER <span>↓</span></a></div><div class="hero-proof mono"><span>◆ NO PREMINE</span><span>◆ REAL POW</span><span>◆ NO SHORTCUTS</span></div></div>
-    <div class="deck-scene">
+    <div class="deck-slot"><div class="deck-scene">
       <div class="scene-caption mono"><span>RB–89 <span class="muted">/ PERSONAL TAPE DECK</span></span><span>STEREO</span></div>
       <div class="deck" id="deck" data-mode="stop">
         <div class="deck-header"><span class="deck-wordmark">RETRO BOOMER<span>PRECISION TAPE TRANSPORT</span></span><span class="deck-model mono">RB–89<br><small>DIRECT DRIVE</small></span></div>
@@ -94,11 +97,12 @@
           </svg>
           <button class="hub-drag" id="hub-drag" aria-label="Manually rewind the supply reel. Drag clockwise, or use the right arrow key." title="Drag clockwise to rewind · → to turn by hand"></button>
         </div>
-        <div class="transport-panel"><div class="display"><div class="display-top mono"><span><i class="status-led"></i> <span id="transport-status" role="status">READY / SIDE A</span></span><span>TYPE I</span></div><div class="display-main"><span id="counter">0420</span><div class="display-meta mono">TAPE POSITION<br><span id="transport-direction">■ STOPPED</span></div><div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="tape-progress" role="progressbar" aria-label="Tape position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"><span id="tape-progress"></span></div><div class="display-scale mono"><span>0000</span><span>SIDE A · C–60</span><span>1000</span></div></div><div class="transport-controls" role="group" aria-label="Cassette transport"><button data-mode="rewind" aria-pressed="false"><span aria-hidden="true">◀◀</span><small>REWIND</small></button><button data-mode="play" aria-pressed="false"><span aria-hidden="true">▶</span><small>PLAY</small></button><button data-mode="stop" aria-pressed="true"><span aria-hidden="true">■</span><small>STOP</small></button></div></div>
+        <div class="transport-panel"><div class="display"><div class="display-top mono"><span><i class="status-led"></i> <span id="transport-status" role="status">READY / SIDE A</span></span><span>TYPE I</span></div><div class="display-main"><span id="counter">0:00</span><div class="display-meta mono">ELAPSED TIME<br><span id="transport-direction">■ STOPPED</span></div><div class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="tape-progress" role="progressbar" aria-label="Tape position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="tape-progress"></span></div><div class="display-scale mono"><span>0:00</span><span>SIDE A · C–60</span><span id="track-duration">–:––</span></div></div><div class="transport-controls" role="group" aria-label="Cassette transport"><button data-mode="rewind" aria-pressed="false"><span aria-hidden="true">◀◀</span><small>REWIND</small></button><button data-mode="play" aria-pressed="false"><span aria-hidden="true">▶</span><small>PLAY</small></button><button data-mode="stop" aria-pressed="true"><span aria-hidden="true">■</span><small>STOP</small></button></div></div>
         <div class="deck-bottom mono"><span><i class="led"></i> ANALOG SOUL / DIGITAL HEART</span><span>DC 6V ⎓</span></div>
       </div>
-      <div class="deck-footnote"><span class="pencil-note">↖ PRESS REWIND. YOU KNOW THE DRILL.</span><span class="mono">NO AUDIO · ALL ATTITUDE</span></div>
-    </div>
+      <div class="deck-footnote"><span class="pencil-note">↖ PRESS REWIND. YOU KNOW THE DRILL.</span><span class="mono">SYNTHWAVE</span></div>
+      <audio id="cassette-audio" src="assets/synthwave.mp3" preload="metadata" loop></audio>
+    </div></div>
   </div>
   <div class="hero-bottom mono"><span>REAL MINING. REAL BLOCKS. <span class="cream">NO SHORTCUTS.</span></span><a href="#origin">SCROLL TO SIDE B <span>↓</span></a></div>
 </section>

@@ -11,7 +11,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open **http://127.0.0.1:8000/**. Stop the server with `Ctrl+C`.
 
-If Python is unavailable, any static HTTP server can serve this directory. The page has no tracking, remote font requests, or runtime dependencies.
+The Python command above previews the layout and forward playback. To test rewind and pencil seeking in Chromium, serve this directory with a static HTTP server that supports byte-range requests for the MP3. The page has no tracking, remote font requests, or runtime dependencies.
 
 ## Files
 

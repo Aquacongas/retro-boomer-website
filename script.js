@@ -40,11 +40,10 @@
   });
   matchMedia('(min-width: 651px)').addEventListener('change', closeMenu);
 
-  // The complete tape transport is driven by this one state and one clock.
   // p is the fraction wound onto the right reel. Wound tape area, not radius,
   // is proportional to p: r² = hub² + tapeArea * p.
   const state = {
-    mode: 'stop', p: 0.42, speed: 0,
+    mode: 'stop', p: 0, speed: 0, position: 0,
     leftAngle: 0, rightAngle: 0, tapeDistance: 0,
     frame: 0, lastTime: null, lastPaint: 0, drag: null,
     inView: true, visible: !document.hidden
@@ -52,12 +51,55 @@
   const HUB_RADIUS = 22;
   const PACK_RADIUS = 50;
   const AREA = PACK_RADIUS ** 2 - HUB_RADIUS ** 2;
-  // An abbreviated visual transport cycle, not an audio duration or chain clock.
   const TAPE_LENGTH = 14000;
-  const PLAY_SPEED = TAPE_LENGTH / 180;
-  const REWIND_SPEED = -TAPE_LENGTH / 34;
+  const REWIND_RATE = 12;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const deck = document.querySelector('#deck');
+  const audio = document.querySelector('#cassette-audio');
+  const trackDuration = document.querySelector('#track-duration');
+  const scene = deck.closest('.deck-scene');
+  const slot = scene.parentElement;
+  const root = document.documentElement;
+
+  function fitIntro() {
+    const { left, top, width, height } = slot.getBoundingClientRect();
+    const viewportWidth = root.clientWidth;
+    const viewportHeight = window.innerHeight;
+    // Leave room for the existing tilt, feet, and shadow outside the scene box.
+    const scale = Math.min(viewportWidth * 0.92 / width, viewportHeight * 0.90 / height);
+    const x = (viewportWidth - width * scale) / 2 - left;
+    const y = (viewportHeight - height * scale) / 2 - top;
+    scene.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+  }
+
+  const introSizing = new ResizeObserver(fitIntro);
+  if (root.classList.contains('cassette-intro')) {
+    fitIntro();
+    introSizing.observe(slot);
+    window.addEventListener('resize', fitIntro);
+    window.addEventListener('scroll', fitIntro);
+    root.classList.add('cassette-intro-ready');
+  }
+
+  function dismissIntro() {
+    if (!root.classList.contains('cassette-intro')) return;
+    introSizing.disconnect();
+    window.removeEventListener('resize', fitIntro);
+    window.removeEventListener('scroll', fitIntro);
+    const start = scene.getBoundingClientRect();
+    root.classList.remove('cassette-intro', 'cassette-intro-ready');
+    scene.style.transform = '';
+    const end = scene.getBoundingClientRect();
+    if (!reducedMotion.matches) {
+      scene.animate([
+        {
+          transform: `translate(${start.left - end.left}px, ${start.top - end.top}px) scale(${start.width / end.width})`,
+          zIndex: 30
+        },
+        { transform: 'none', zIndex: 30 }
+      ], { duration: 750, easing: 'cubic-bezier(.22,.61,.36,1)' });
+    }
+  }
   const svg = document.querySelector('#cassette');
   const leftReel = document.querySelector('#reel-left');
   const rightReel = document.querySelector('#reel-right');
@@ -113,6 +155,11 @@
     pencilEraserHighlight.setAttribute('offset', highlight);
   }
 
+  function formatTime(time) {
+    const seconds = Math.floor(time);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
   function render() {
     const { left, right } = radii();
     leftPack.setAttribute('r', left.toFixed(3));
@@ -125,8 +172,8 @@
       leftReel.setAttribute('transform', `rotate(${state.leftAngle.toFixed(3)})`);
       rightReel.setAttribute('transform', `rotate(${state.rightAngle.toFixed(3)})`);
     }
-    if (state.mode === 'rewind') renderPencil();
-    const count = String(Math.floor(state.p * 1000 + 1e-7)).padStart(4, '0');
+    if (state.mode === 'rewind' || state.mode === 'hand') renderPencil();
+    const count = formatTime(audio.currentTime);
     if (count !== oldCounter) {
       counter.textContent = count;
       oldCounter = count;
@@ -153,7 +200,7 @@
     buttons.forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     });
-    pencil.setAttribute('visibility', mode === 'rewind' ? 'visible' : 'hidden');
+    pencil.setAttribute('visibility', mode === 'rewind' || mode === 'hand' ? 'visible' : 'hidden');
     status.textContent = message || ({
       play: 'PLAYING / SIDE A', rewind: 'PENCIL REWIND / SIDE A',
       stop: 'STOPPED / SIDE A', hand: 'MANUAL REWIND / SIDE A'
@@ -168,7 +215,7 @@
   }
 
   function running() {
-    return (state.mode === 'play' || state.mode === 'rewind') && state.visible && state.inView;
+    return state.visible && (state.mode === 'rewind' || (state.mode === 'play' && state.inView));
   }
 
   function startFrame() {
@@ -184,33 +231,39 @@
   }
 
   function setMode(mode, message) {
-    if (state.mode === mode && !message) return;
     endDrag();
     cancelFrame();
     state.mode = mode;
     // Disengaging the transport brakes instantly. A newly engaged transport
     // accelerates from zero, so a pencil never coasts in the wrong direction.
     state.speed = 0;
+    syncPosition();
     updateControls(message);
     render();
     startFrame();
   }
 
-  function advance(distance) {
-    const previous = state.p;
-    state.p = Math.max(0, Math.min(1, previous + distance / TAPE_LENGTH));
-    const actualDistance = (state.p - previous) * TAPE_LENGTH;
+  function syncPosition() {
+    const position = audio.currentTime;
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const previous = state.position;
+    state.position = position;
+    state.p = Math.min(1, position / audio.duration);
+    // A native loop crosses the end of the tape while continuing forward.
+    const elapsed = state.mode === 'play' && position < previous
+      ? audio.duration - previous + position : position - previous;
+    const distance = elapsed / audio.duration * TAPE_LENGTH;
     const { left, right } = radii();
-    // Constant linear tape speed means each reel's angular speed is v/r.
     const degrees = 180 / Math.PI;
-    state.leftAngle = (state.leftAngle - actualDistance / left * degrees) % 360;
-    state.rightAngle = (state.rightAngle - actualDistance / right * degrees) % 360;
-    state.tapeDistance += actualDistance;
-    if ((state.p === 1 && distance > 0) || (state.p === 0 && distance < 0)) {
-      setMode('stop', state.p === 1 ? 'END OF SIDE A / REWIND' : 'FULLY REWOUND / READY');
-      return false;
-    }
-    return true;
+    state.leftAngle = (state.leftAngle - distance / left * degrees) % 360;
+    state.rightAngle = (state.rightAngle - distance / right * degrees) % 360;
+    state.tapeDistance += distance;
+  }
+
+  function seek(position) {
+    if (!Number.isFinite(audio.duration)) return;
+    audio.currentTime = Math.max(0, Math.min(audio.duration, position));
+    syncPosition();
   }
 
   function frame(now) {
@@ -218,9 +271,16 @@
     if (!running()) return;
     const dt = state.lastTime === null ? 0 : Math.min(0.05, (now - state.lastTime) / 1000);
     state.lastTime = now;
-    const target = state.mode === 'play' ? PLAY_SPEED : REWIND_SPEED;
-    state.speed += (target - state.speed) * (1 - Math.exp(-dt * 7));
-    if (!advance(state.speed * dt)) return;
+    if (state.mode === 'rewind') {
+      state.speed += (REWIND_RATE - state.speed) * (1 - Math.exp(-dt * 7));
+      if (dt) seek(audio.currentTime - state.speed * dt);
+      if (audio.currentTime === 0) {
+        setMode('stop', 'FULLY REWOUND / READY');
+        return;
+      }
+    } else {
+      syncPosition();
+    }
     if (!reducedMotion.matches || now - state.lastPaint > 125) {
       render();
       state.lastPaint = now;
@@ -228,9 +288,53 @@
     startFrame();
   }
 
+  let transportRequest = 0;
+
+  function pauseTransport(mode) {
+    transportRequest++;
+    audio.pause();
+    setMode(mode);
+  }
+
+  function play() {
+    const request = ++transportRequest;
+    if (state.mode !== 'play') setMode('stop', 'LOADING / SIDE A');
+    // Request playback directly in the click handler for mobile browsers.
+    audio.play().then(() => {
+      if (request !== transportRequest || audio.paused) return;
+      setMode('play');
+      dismissIntro();
+    }).catch(() => {
+      if (request === transportRequest) setMode('stop', 'AUDIO UNAVAILABLE / TRY PLAY');
+    });
+  }
+
   buttons.forEach(button => {
-    button.addEventListener('click', () => setMode(button.dataset.mode));
+    button.addEventListener('click', () => {
+      if (button.dataset.mode === 'play') play();
+      else pauseTransport(button.dataset.mode);
+    });
   });
+
+  audio.addEventListener('loadedmetadata', () => {
+    trackDuration.textContent = formatTime(audio.duration);
+    syncPosition();
+    render();
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (state.frame) return;
+    syncPosition();
+    render();
+  });
+  audio.addEventListener('pause', () => {
+    if (audio.paused && state.mode === 'play') setMode('stop');
+  });
+  audio.addEventListener('error', () => setMode('stop', 'AUDIO UNAVAILABLE / TRY PLAY'));
+
+  function turnHub(angle) {
+    seek(audio.currentTime - angle * radii().left / TAPE_LENGTH * audio.duration);
+    render();
+  }
 
   function angleAt(event) {
     // Transform pointer coordinates into SVG space; this remains accurate when
@@ -242,7 +346,7 @@
   dragHub.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
-    setMode('hand');
+    pauseTransport('hand');
     state.drag = { pointerId: event.pointerId, angle: angleAt(event) };
     dragHub.setPointerCapture(event.pointerId);
   });
@@ -253,8 +357,7 @@
     if (delta > Math.PI) delta -= Math.PI * 2;
     if (delta < -Math.PI) delta += Math.PI * 2;
     state.drag.angle = angle;
-    advance(-delta * radii().left);
-    render();
+    turnHub(delta);
   });
   const releaseHand = () => {
     if (state.mode === 'hand') setMode('stop');
@@ -266,11 +369,10 @@
     if (!['ArrowRight', 'ArrowLeft', 'Enter', ' '].includes(event.key)) return;
     event.preventDefault();
     if (event.key === 'Enter' || event.key === ' ') {
-      setMode(state.mode === 'rewind' ? 'stop' : 'rewind');
+      pauseTransport(state.mode === 'rewind' ? 'stop' : 'rewind');
     } else {
-      setMode('hand');
-      advance((event.key === 'ArrowRight' ? -1 : 1) * radii().left * Math.PI / 3);
-      render();
+      pauseTransport('hand');
+      turnHub((event.key === 'ArrowRight' ? 1 : -1) * Math.PI / 3);
     }
   });
   dragHub.addEventListener('keyup', event => {
