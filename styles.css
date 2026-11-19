@@ -12,15 +12,213 @@
 html.cassette-intro { overflow: hidden; }
 
 :where(body > .skip-link, body > .header, body > footer, body > noscript,
-  main > :not(.hero), .hero > :not(.hero-grid), .hero-grid > :not(.deck-slot)) {
+  main > :not(.hero), .hero > .newsprint-rails, .hero-content > :not(.hero-grid), .hero-grid > :not(.deck-slot)) {
   transition: opacity .65s ease;
 }
 
 .cassette-intro :where(body > .skip-link, body > .header, body > footer, body > noscript,
-  main > :not(.hero), .hero > :not(.hero-grid), .hero-grid > :not(.deck-slot)) {
+  main > :not(.hero), .hero > .newsprint-rails, .hero-content > :not(.hero-grid), .hero-grid > :not(.deck-slot)) {
   opacity: 0;
   visibility: hidden;
 }
 
 .cassette-intro .deck-scene { z-index: 30; }
 .cassette-intro:not(.cassette-intro-ready) .deck-scene { visibility: hidden; }
+
+.newsprint-rails {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 22px;
+  margin-block: 12px 24px;
+  padding: 8px 22px 12px;
+}
+
+.newsprint-rails:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+}
+
+.newsprint-column {
+  display: contents;
+}
+
+.newsprint-rails .newsprint {
+  flex: 0 0 min(78vw, 250px);
+  scroll-snap-align: start;
+}
+
+.newsprint {
+  padding: 10px;
+  color: #29291f;
+  background: repeating-linear-gradient(0deg, #25231708 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #b6ae94, #cbc0a3 55%, #b1a78c);
+  border: 1px solid #908873;
+  box-shadow: 2px 4px 0 #090a0780;
+  font: 14px/1.25 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+
+.newsprint:nth-child(3n + 2) {
+  width: 94%;
+  align-self: center;
+  padding: 8px;
+  background-color: #b8ad90;
+  background-blend-mode: multiply;
+  transform: rotate(-.75deg);
+}
+
+.newsprint:nth-child(3n + 3) {
+  width: 97%;
+  align-self: center;
+  transform: rotate(.75deg);
+}
+
+.newsprint-masthead {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.04em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.newsprint-edition {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin-block: 6px 7px;
+  padding-block: 3px;
+  border-block: 1px solid #77705b;
+  font: 10px/1.3 var(--mono);
+  text-transform: uppercase;
+}
+
+.newsprint h2 {
+  font: 700 19px/1 Georgia, serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.newsprint:nth-child(3n + 2) h2 {
+  font-size: 17px;
+}
+
+.newsprint p {
+  display: flow-root;
+  margin: 5px 0 0;
+  color: inherit;
+}
+
+.newsprint .newsprint-classified {
+  padding: 4px;
+  border: 1px dashed #77705b;
+  font: 11px/1.25 var(--mono);
+}
+
+.newsprint-ink {
+  float: left;
+  width: 32px;
+  height: 24px;
+  margin: 1px 5px 1px 0;
+  background: url("assets/newsprint-ink.png") var(--ink-x, 0px) 0 / 320px 24px no-repeat;
+}
+
+.newsprint:nth-child(3n + 3) .newsprint-ink {
+  float: right;
+  margin: 1px 0 1px 5px;
+}
+
+.ink-pc { --ink-x: -32px; }
+.ink-joystick { --ink-x: -64px; }
+.ink-tape { --ink-x: -96px; }
+.ink-console { --ink-x: -128px; }
+.ink-blocks { --ink-x: -160px; }
+.ink-handheld { --ink-x: -192px; }
+.ink-floppy { --ink-x: -224px; }
+.ink-disc { --ink-x: -256px; }
+.ink-modem { --ink-x: -288px; }
+
+@media (max-width: 370px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-copy h1 {
+    font-size: 28vw;
+  }
+}
+
+/* Reserve room for both rails before sizing the central content. */
+@media (min-width: 1200px) {
+  .press-layout {
+    --press-width: clamp(156px, 15vw - 24px, 224px);
+    --press-gap: clamp(14px, 2vw - 10px, 28px);
+    display: grid;
+    grid-template-columns: var(--press-width) minmax(0, 1224px) var(--press-width);
+    justify-content: center;
+    column-gap: var(--press-gap);
+    padding-inline: clamp(14px, 2vw - 10px, 28px);
+  }
+
+  .press-content {
+    grid-area: 1 / 2;
+    min-width: 0;
+  }
+
+  .press-content.wrap,
+  .press-content .wrap {
+    width: 100%;
+    padding-inline: 0;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: clamp(24px, 4vw - 24px, 50px);
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(100px, 9vw, 151px);
+  }
+
+  .newsprint-rails {
+    display: grid;
+    grid-area: 1 / 1 / 2 / -1;
+    grid-template-columns: subgrid;
+    overflow: visible;
+    margin: 0;
+    padding: 20px 0;
+    pointer-events: none;
+  }
+
+  .hero > .newsprint-rails {
+    padding-top: 55px;
+  }
+
+  .newsprint-column {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    pointer-events: auto;
+  }
+
+  .newsprint-column + .newsprint-column {
+    grid-column: 3;
+    margin-top: 18px;
+  }
+
+  .newsprint-rails .newsprint {
+    flex: none;
+  }
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Wait for the cassette to return to the hero. */
+  html:not(.cassette-intro) .hero > .newsprint-rails {
+    transition-delay: .75s;
+  }
+}
